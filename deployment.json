@@ -1,12 +1,14 @@
 {
-  "contract": "0xf00F070092281Da4f3Db60E88E0502c41cecafB4",
-  "deploy_tx": "0xdef751e02a08f51bd5939b23f7f211a2e780ef8f11fa187a2dd21f2c68dbe73f",
-  "register_tx": "0xbe4310afe9fe8b9d829cbda9a152d73ba822c99d335e17b7b85a60f486851da5",
-  "resolve_tx": "0x7b267b3031ef8e1d2fbce52331ca330f69c198befde81b35d14b6c5133d9e12f",
+  "contract": "0x273f82FDf14421b146f3E39a9037bC0fEdC13520",
+  "deploy_tx": "0xf9e7b371d2f6d733a78467538e10f75da4b8f53627ec2e17072c05f75b29eb53",
+  "register_tx": "0x2a9be3f8f8d3be574c58c69d5a1483f58385f7db9a105fc44e52f787f125b21b",
+  "resolve_tx": "0x87f96ac5bab84f9758606d8082ca1f9b041af5b0195d778bea717ce4bdeb4611",
   "claim": "Bitcoin's total supply is capped at 21 million coins.",
   "sources": [
     "https://en.wikipedia.org/wiki/Bitcoin",
     "https://bitcoin.org/en/faq"
   ],
-  "at": "2026-12-18T10:52:18.174Z"
+  "result": "VERIFIED (final), SUPPORTED/ALL/HIGH",
+  "note": "Redeployed 2026-12-19 after Portal review: hostname normalisation (port stripped) on register + appeal. Previous contract 0xf00F070092281Da4f3Db60E88E0502c41cecafB4 superseded.",
+  "at": "2026-12-18T17:58:00Z"
 }

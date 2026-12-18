@@ -57,6 +57,11 @@ APPEALED --resolve (anyone)--> VERIFIED | REFUTED | DISPUTED | UNVERIFIED (final
 - VERIFIED is terminal immediately.
 - One appeal per claim, with one additional source from a **new hostname**;
   consensus re-runs over all sources and the second verdict is final.
+- Hostnames are normalised before every comparison (URL parsed, port
+  stripped, case/`www.`/trailing dot folded), at registration and on
+  appeal — so re-adding an existing source with `:443` or any other port
+  decoration is rejected and does not consume the appeal. Userinfo, IP
+  literals and invalid ports/hostnames are rejected outright.
 - Duplicate claims are blocked by a SHA-256 fingerprint of the normalised
   claim text (anti-replay). Every transition is appended to an on-chain
   history log with the transaction timestamp.
@@ -75,11 +80,11 @@ APPEALED --resolve (anyone)--> VERIFIED | REFUTED | DISPUTED | UNVERIFIED (final
 
 Deployed on GenLayer Studionet (chain 61999):
 
-- Contract: `0xf00F070092281Da4f3Db60E88E0502c41cecafB4`
-- Explorer: https://explorer-studio.genlayer.com/address/0xf00F070092281Da4f3Db60E88E0502c41cecafB4
-- Deploy tx: `0xdef751e02a08f51bd5939b23f7f211a2e780ef8f11fa187a2dd21f2c68dbe73f`
-- Register tx: `0xbe4310afe9fe8b9d829cbda9a152d73ba822c99d335e17b7b85a60f486851da5`
-- Resolve tx: `0x7b267b3031ef8e1d2fbce52331ca330f69c198befde81b35d14b6c5133d9e12f`
+- Contract: `0x273f82FDf14421b146f3E39a9037bC0fEdC13520`
+- Explorer: https://explorer-studio.genlayer.com/address/0x273f82FDf14421b146f3E39a9037bC0fEdC13520
+- Deploy tx: `0xf9e7b371d2f6d733a78467538e10f75da4b8f53627ec2e17072c05f75b29eb53`
+- Register tx: `0x2a9be3f8f8d3be574c58c69d5a1483f58385f7db9a105fc44e52f787f125b21b`
+- Resolve tx: `0x87f96ac5bab84f9758606d8082ca1f9b041af5b0195d778bea717ce4bdeb4611`
 
 Demo claim #1: *"Bitcoin's total supply is capped at 21 million coins."*
 with sources `en.wikipedia.org/wiki/Bitcoin` and `bitcoin.org/en/faq`.
@@ -95,9 +100,10 @@ Plain CPython, no GenVM needed (a minimal `genlayer` stub is injected):
 
 ```bash
 python3 tests/test_claim_verdict_registry.py
-# 6 tests: unanimous verify + terminal, partial agreement = DISPUTED,
-# one-appeal-then-final, garbage reply degrades safely,
-# validation + anti-replay, timestamp parsing
+# 7 tests: unanimous verify + terminal, partial agreement = DISPUTED,
+# one-appeal-then-final, appeal with same hostname + :443 rejected
+# (regression), garbage reply degrades safely, validation + anti-replay,
+# timestamp parsing
 ```
 
 ## Redeploy the demo

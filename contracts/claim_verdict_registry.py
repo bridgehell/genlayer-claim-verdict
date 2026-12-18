@@ -62,9 +62,47 @@ MAX_SOURCE_CHARS = 4000  # per-source excerpt handed to the model
 
 
 def _hostname(url: str) -> str:
+    """Normalised hostname of an https URL, or raise if it is invalid.
+
+    The authority is parsed properly and the port is stripped before any
+    comparison, so ``https://en.wikipedia.org:443/x`` and
+    ``https://en.wikipedia.org/x`` are the same hostname. Case, a leading
+    ``www.`` and a trailing dot are normalised away too. Userinfo, IP
+    literals, empty labels and non-https schemes are rejected, so neither
+    registration nor appeal can smuggle an existing source past the
+    distinct-hostname rule by decorating its URL.
+    """
+    if not url.startswith("https://"):
+        raise Exception("each source must be an https URL")
     rest = url[len("https://"):]
-    host = rest.split("/")[0].split("?")[0].split("#")[0].lower()
-    return host[4:] if host.startswith("www.") else host
+    authority = rest.split("/")[0].split("?")[0].split("#")[0]
+    if not authority or "@" in authority or authority.startswith("["):
+        raise Exception("each source must have a real hostname")
+    host, sep, port = authority.partition(":")
+    if sep and (not port.isdigit() or not (1 <= int(port) <= 65535)):
+        raise Exception("each source must have a valid port")
+    host = host.lower().rstrip(".")
+    if host.startswith("www."):
+        host = host[4:]
+    labels = host.split(".")
+    if len(labels) < 2 or not labels[-1].isalpha() or len(labels[-1]) < 2:
+        raise Exception("each source must have a real hostname")
+    for label in labels:
+        if (
+            not label
+            or label.startswith("-")
+            or label.endswith("-")
+            or not all(ch.isalnum() or ch == "-" for ch in label)
+        ):
+            raise Exception("each source must have a real hostname")
+    return host
+
+
+def _validate_https_url(url: str) -> str:
+    """Validate one source URL; return its normalised hostname."""
+    if len(url) > MAX_URL_CHARS or any(ch.isspace() for ch in url):
+        raise Exception("each source must be an https URL up to 300 chars")
+    return _hostname(url)
 
 
 def _validate_sources(raw_json: str) -> list:
@@ -80,11 +118,7 @@ def _validate_sources(raw_json: str) -> list:
     hosts = set()
     for item in sources:
         url = str(item).strip()
-        if not url.startswith("https://") or len(url) > MAX_URL_CHARS:
-            raise Exception("each source must be an https URL up to 300 chars")
-        host = _hostname(url)
-        if not host or "." not in host:
-            raise Exception("each source must have a real hostname")
+        host = _validate_https_url(url)
         if host in hosts:
             raise Exception("sources must come from distinct hostnames")
         hosts.add(host)
@@ -325,12 +359,13 @@ class ClaimVerdictRegistry(gl.Contract):
         if record["status"] not in APPEALABLE:
             raise Exception("only a resolved, non-verified claim can appeal")
         new_source_url = str(new_source_url).strip()
-        if not new_source_url.startswith("https://") or (
-            len(new_source_url) > MAX_URL_CHARS
-        ):
-            raise Exception("appeal source must be an https URL up to 300 chars")
+        # Same validation + hostname normalisation as registration: the
+        # port is stripped before comparison, so re-adding an existing
+        # source with :443 (or any port / www. / case change) is rejected
+        # and does not consume the single appeal.
+        new_host = _validate_https_url(new_source_url)
         existing_hosts = {_hostname(u) for u in record["sources"]}
-        if _hostname(new_source_url) in existing_hosts:
+        if new_host in existing_hosts:
             raise Exception("appeal source must be a new hostname")
         grounds = str(grounds).strip()
         if len(grounds) > MAX_GROUNDS_CHARS:

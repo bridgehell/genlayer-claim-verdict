@@ -185,6 +185,44 @@ def test_validation_and_anti_replay():
     expect_fail(lambda: c.resolve("99"))
 
 
+def test_appeal_same_hostname_with_default_port_rejected():
+    # Regression (Portal review 19 Dec): appeal used to accept an existing
+    # source URL with :443 appended, consuming the single appeal without a
+    # new hostname. Normalised hostnames must compare equal.
+    assert mod._hostname("https://en.wikipedia.org:443/wiki/Bitcoin") == "en.wikipedia.org"
+    assert mod._hostname("https://WWW.Bitcoin.ORG.:8443/en/faq") == "bitcoin.org"
+    c = fresh()
+    cid = c.register_claim(CLAIM, SOURCES)
+    _GL.nondet.reply = {
+        "verdict": "MIXED", "agreement": "SOME",
+        "sources_relevant": True, "confidence": "MEDIUM",
+        "reason_code": "SOURCES_CONFLICT",
+    }
+    assert json.loads(c.resolve(cid))["status"] == "DISPUTED"
+    for sneaky in (
+        "https://en.wikipedia.org:443/wiki/Bitcoin",
+        "https://bitcoin.org:443/en/faq",
+        "https://www.bitcoin.org:8443/other",
+        "https://EN.WIKIPEDIA.ORG./wiki/Bitcoin",
+    ):
+        expect_fail(lambda u=sneaky: c.appeal(cid, u, "same host, decorated"))
+    # rejected attempts must not consume the appeal or change status
+    record = json.loads(c.get_claim(cid))
+    assert record["status"] == "DISPUTED" and record["appealed"] is False
+    # a genuinely new hostname (even with an explicit port) is accepted
+    c.appeal(cid, "https://www.investopedia.com:443/terms/b/bitcoin.asp", "new host")
+    record = json.loads(c.get_claim(cid))
+    assert record["status"] == "APPEALED" and record["appealed"] is True
+    # registration applies the same normalisation between initial sources
+    c2 = fresh()
+    expect_fail(lambda: c2.register_claim(
+        CLAIM, json.dumps(["https://a.com/x", "https://a.com:443/y"])))
+    expect_fail(lambda: c2.register_claim(
+        CLAIM, json.dumps(["https://user@a.com/x", "https://b.com/y"])))
+    expect_fail(lambda: c2.register_claim(
+        CLAIM, json.dumps(["https://a.com:99999/x", "https://b.com/y"])))
+
+
 def test_now_unix():
     c = fresh()
     _GL.message_raw = {"datetime": "2026-12-18T10:00:00Z"}

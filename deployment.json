@@ -1,0 +1,12 @@
+{
+  "contract": "0xf00F070092281Da4f3Db60E88E0502c41cecafB4",
+  "deploy_tx": "0xdef751e02a08f51bd5939b23f7f211a2e780ef8f11fa187a2dd21f2c68dbe73f",
+  "register_tx": "0xbe4310afe9fe8b9d829cbda9a152d73ba822c99d335e17b7b85a60f486851da5",
+  "resolve_tx": "0x7b267b3031ef8e1d2fbce52331ca330f69c198befde81b35d14b6c5133d9e12f",
+  "claim": "Bitcoin's total supply is capped at 21 million coins.",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Bitcoin",
+    "https://bitcoin.org/en/faq"
+  ],
+  "at": "2026-12-18T10:52:18.174Z"
+}
